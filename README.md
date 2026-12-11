@@ -33,6 +33,50 @@ The main goal is to gain practical experience with DevOps tools and workflows by
 - Kubernetes workloads and networking.
 - Monitoring and observability.
 
-## Project Status
-**Current Stage:** Initial Application Source
-The repository currently contains the application source code only.
+# Implementation Stages
+## Stage 1: Initial Application Source
+**Status: Completed**
+The original application source code was added to the repository.
+Included components:
+- Vote application.
+- Result application.
+- Worker application.
+- Seed data utilities.
+No custom Dockerfiles or deployment configurations were included at this stage.
+
+## Stage 2: Dockerization
+**Status: Completed**
+Each application service was containerized using a dedicated Dockerfile.
+
+### Dockerfiles
+| Service|        Dockerfile        |             Base Image            |
+|--------|--------------------------|-----------------------------------|
+|  Vote  |  docker/vote/Dockerfile  |          python:3.12-slim         |
+| Result | docker/result/Dockerfile |       node:22-bookworm-slim       |
+| Worker | docker/worker/Dockerfile | .NET SDK 7.0 and .NET Runtime 7.0 |
+Redis and PostgreSQL use their official Docker images. No custom Dockerfiles are required for these services.
+
+### Build Docker Images
+**Build Vote Image**
+docker build -f docker/vote/Dockerfile -t voting-vote:1.0 .
+**Build Result Image**
+docker build -f docker/result/Dockerfile -t voting-result:1.0 .
+**Build Worker Image**
+docker build -f docker/worker/Dockerfile -t voting-worker:1.0 .
+### Verify Images
+docker images
+The following application images are available locally:
+- voting-vote:1.0
+- voting-result:1.0
+- voting-worker:1.0
+
+### Current Containerization Design
+- Vote runs on container port `80`.
+- Result runs on container port `4000`.
+- Worker runs as a background process without an HTTP port.
+- Redis and PostgreSQL are external dependencies and will use official images.
+- Application services communicate with Redis and PostgreSQL through Docker networking.
+
+# Project Status
+**Current Stage: Stage 2 – Dockerization Completed**
+The three application services have dedicated Dockerfiles, and their Docker images have been built locally.
