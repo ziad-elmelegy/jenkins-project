@@ -1,0 +1,79 @@
+services:
+  vote:
+    image: voting-vote:1.0
+    build:
+      context: ..
+      dockerfile: docker/vote/Dockerfile
+    ports: 
+    - 8080:80
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+    - public
+    - private
+
+  result:
+    image: voting-result:1.0
+    build:
+      context: ..
+      dockerfile: docker/result/Dockerfile
+    ports:
+    - 8081:4000
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+    - public
+    - private
+
+  worker:
+    image: voting-worker:1.0
+    build:
+      context: ..
+      dockerfile: docker/worker/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    networks:
+    - private
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - private
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+    volumes:
+    - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - private
+
+volumes:
+  db-data:
+
+networks:
+  public:
+  private:

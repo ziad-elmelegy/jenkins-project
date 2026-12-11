@@ -12,6 +12,4 @@ COPY application/result/ .
 
 EXPOSE 4000
 
-USER node
-
 CMD [ "node", "server.js" ]
