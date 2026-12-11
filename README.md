@@ -80,3 +80,74 @@ The following application images are available locally:
 # Project Status
 **Current Stage: Stage 2 – Dockerization Completed**
 The three application services have dedicated Dockerfiles, and their Docker images have been built locally.
+
+## Stage 3: Docker Compose Deployment
+**Status: Completed**
+
+The application was deployed as a multi-container environment using Docker Compose.
+The Compose configuration is located at:
+docker-compose/docker-compose.yml
+
+### Services
+The Docker Compose deployment contains five services:
+
+| Service |       Image        |          Purpose          |
+|---------|--------------------|---------------------------|
+|  vote   |  voting-vote:1.0   |  Voting web application   |
+|  result | voting-result:1.0  |  Results web application  |
+|  worker | voting-worker:1.0  | Background vote processor |
+|  redis  |   redis:7-alpine   |    Temporary vote queue   |
+|   db    | postgres:16-alpine | Persistent vote database  |
+
+The three application images are built from the Dockerfiles in the `docker/` directory.
+
+### Network Architecture
+Two Docker networks are configured:
+**Public Network**
+Connected services:
+- Vote
+- Result
+**Private Network**
+Connected services:
+- Vote
+- Result
+- Worker
+- Redis
+- PostgreSQL
+
+Vote and Result are connected to both networks. Worker, Redis, and PostgreSQL are connected only to the private network.
+This separates the application entry points from the internal processing and database services.
+
+### Port Mapping
+
+|   Service  | Container Port |   Host Port   |       Access URL      |
+|------------|----------------|---------------|-----------------------|
+|    Vote    |       80       |      8080     | http://localhost:8080 |
+|   Result   |      4000      |      8081     | http://localhost:8081 |
+|   Worker   |                |               |   Background service  |
+|   Redis    |      6379      | Not published |    Internal network   |
+| PostgreSQL |      5432      | Not published |    Internal network   |
+
+Redis and PostgreSQL are not exposed directly on the host.
+
+### Run the Application
+Run commands from the repository root.
+**Build and Start All Services**
+docker compose -f docker-compose/docker-compose.yml up -d --build
+**Check Running Services**
+docker compose -f docker-compose/docker-compose.yml ps
+**View Logs**
+docker compose -f docker-compose/docker-compose.yml logs
+**Follow Logs**
+docker compose -f docker-compose/docker-compose.yml logs -f
+**Stop and Remove Containers and Networks**
+docker compose -f docker-compose/docker-compose.yml down
+**To remove the PostgreSQL named volume as well**
+docker compose -f docker-compose/docker-compose.yml down -v
+**Warning:** down -v deletes the Compose-managed database volume and its persisted data.
+
+### Access the Applications
+After the services are running:
+- Vote: http://localhost:8080
+- Result: http://localhost:8081
+Submit votes through the Vote application and observe the results in the Result application.
