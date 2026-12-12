@@ -8,6 +8,11 @@ var express = require('express'),
     io = require('socket.io')(server);
 
 var port = process.env.PORT || 4000;
+var dbHost = process.env.DB_HOST || 'db';
+var dbPort = process.env.DB_PORT || 5432;
+var dbName = process.env.DB_NAME || 'postgres';
+var dbUser = process.env.DB_USER || 'postgres';
+var dbPassword = process.env.DB_PASSWORD || 'postgres';
 
 io.on('connection', function (socket) {
 
@@ -19,7 +24,11 @@ io.on('connection', function (socket) {
 });
 
 var pool = new Pool({
-  connectionString: 'postgres://postgres:postgres@db/postgres'
+  host: dbHost,
+  port: Number(dbPort),
+  database: dbName,
+  user: dbUser,
+  password: dbPassword
 });
 
 async.retry(

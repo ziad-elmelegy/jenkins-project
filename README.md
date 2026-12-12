@@ -37,11 +37,6 @@ The main goal is to gain practical experience with DevOps tools and workflows by
 ## Stage 1: Initial Application Source
 **Status: Completed**
 The original application source code was added to the repository.
-Included components:
-- Vote application.
-- Result application.
-- Worker application.
-- Seed data utilities.
 No custom Dockerfiles or deployment configurations were included at this stage.
 
 ## Stage 2: Dockerization
@@ -54,6 +49,7 @@ Each application service was containerized using a dedicated Dockerfile.
 |  Vote  |  docker/vote/Dockerfile  |          python:3.12-slim         |
 | Result | docker/result/Dockerfile |       node:22-bookworm-slim       |
 | Worker | docker/worker/Dockerfile | .NET SDK 7.0 and .NET Runtime 7.0 |
+
 Redis and PostgreSQL use their official Docker images. No custom Dockerfiles are required for these services.
 
 ### Build Docker Images
@@ -63,34 +59,15 @@ docker build -f docker/vote/Dockerfile -t voting-vote:1.0 .
 docker build -f docker/result/Dockerfile -t voting-result:1.0 .
 **Build Worker Image**
 docker build -f docker/worker/Dockerfile -t voting-worker:1.0 .
-### Verify Images
+**Verify Images**
 docker images
-The following application images are available locally:
-- voting-vote:1.0
-- voting-result:1.0
-- voting-worker:1.0
-
-### Current Containerization Design
-- Vote runs on container port `80`.
-- Result runs on container port `4000`.
-- Worker runs as a background process without an HTTP port.
-- Redis and PostgreSQL are external dependencies and will use official images.
-- Application services communicate with Redis and PostgreSQL through Docker networking.
-
-# Project Status
-**Current Stage: Stage 2 – Dockerization Completed**
-The three application services have dedicated Dockerfiles, and their Docker images have been built locally.
 
 ## Stage 3: Docker Compose Deployment
 **Status: Completed**
-
 The application was deployed as a multi-container environment using Docker Compose.
-The Compose configuration is located at:
-docker-compose/docker-compose.yml
+The Compose configuration is located at: docker-compose/docker-compose.yml
 
 ### Services
-The Docker Compose deployment contains five services:
-
 | Service |       Image        |          Purpose          |
 |---------|--------------------|---------------------------|
 |  vote   |  voting-vote:1.0   |  Voting web application   |
@@ -102,52 +79,81 @@ The Docker Compose deployment contains five services:
 The three application images are built from the Dockerfiles in the `docker/` directory.
 
 ### Network Architecture
-Two Docker networks are configured:
 **Public Network**
-Connected services:
-- Vote
-- Result
 **Private Network**
-Connected services:
-- Vote
-- Result
-- Worker
-- Redis
-- PostgreSQL
-
 Vote and Result are connected to both networks. Worker, Redis, and PostgreSQL are connected only to the private network.
 This separates the application entry points from the internal processing and database services.
 
-### Port Mapping
-
-|   Service  | Container Port |   Host Port   |       Access URL      |
-|------------|----------------|---------------|-----------------------|
-|    Vote    |       80       |      8080     | http://localhost:8080 |
-|   Result   |      4000      |      8081     | http://localhost:8081 |
-|   Worker   |                |               |   Background service  |
-|   Redis    |      6379      | Not published |    Internal network   |
-| PostgreSQL |      5432      | Not published |    Internal network   |
-
-Redis and PostgreSQL are not exposed directly on the host.
-
 ### Run the Application
-Run commands from the repository root.
-**Build and Start All Services**
-docker compose -f docker-compose/docker-compose.yml up -d --build
-**Check Running Services**
-docker compose -f docker-compose/docker-compose.yml ps
-**View Logs**
-docker compose -f docker-compose/docker-compose.yml logs
-**Follow Logs**
-docker compose -f docker-compose/docker-compose.yml logs -f
-**Stop and Remove Containers and Networks**
-docker compose -f docker-compose/docker-compose.yml down
-**To remove the PostgreSQL named volume as well**
-docker compose -f docker-compose/docker-compose.yml down -v
-**Warning:** down -v deletes the Compose-managed database volume and its persisted data.
+**Build and Start All Services** docker compose -f docker-compose/docker-compose.yml up -d --build
+**Check Running Services** docker compose -f docker-compose/docker-compose.yml ps
+**View Logs** docker compose -f docker-compose/docker-compose.yml logs
+**Follow Logs** docker compose -f docker-compose/docker-compose.yml logs -f
+**Stop and Remove Containers and Networks** docker compose -f docker-compose/docker-compose.yml down
+**To remove the PostgreSQL named volume as well** docker compose -f docker-compose/docker-compose.yml down -v
 
 ### Access the Applications
-After the services are running:
 - Vote: http://localhost:8080
 - Result: http://localhost:8081
-Submit votes through the Vote application and observe the results in the Result application.
+
+## Stage 3: Deploy the application on Kubernetes (Minikube)
+Kubernetes manages the application containers through Deployments, Services, ConfigMaps, Secrets, and PersistentVolumeClaims.
+The Secret manifest is intentionally uploaded to Github.
+
+## Deployment Instructions
+**Load Application Images**
+Load the locally built application images into Minikube:
+minikube image load voting-vote:1.0
+minikube image load voting-worker:1.0
+minikube image load voting-result:1.0
+
+**Verify the image:** minikube image ls
+**Create Namespace** kubectl apply -f kubernetes/namespace.yml
+**Verify** kubectl get namespaces
+**Apply ConfigMap** kubectl apply -f kubernetes/configmap.yml
+**Deploy Redis** kubectl apply -f kubernetes/redis/
+**Deploy PostgreSQL**
+kubectl apply -f kubernetes/db/pvc.yml
+kubectl apply -f kubernetes/db/deployment.yml
+kubectl apply -f kubernetes/db/service.yml
+**Deploy Vote Service** kubectl apply -f kubernetes/vote/
+**Deploy Worker** kubectl apply -f kubernetes/worker/
+**Deploy Result Service** kubectl apply -f kubernetes/result/
+
+## Accessing the Application
+minikube service vote -n voting-app --url
+minikube service result -n voting-app --url
+The Vote interface is exposed through NodePort `30080`, and the Result interface through NodePort `30081`.
+
+## Verification & Testing
+**Check Pods** kubectl get pods -n voting-app -o wide
+**Check Deployments** kubectl get deployments -n voting-app
+**Check Services** kubectl get services -n voting-app
+**Check PersistentVolumeClaims** kubectl get pvc -n voting-app
+**Inspect Application Logs**
+kubectl logs deployment/vote -n voting-app
+kubectl logs deployment/redis -n voting-app
+kubectl logs deployment/worker -n voting-app
+kubectl logs deployment/db -n voting-app
+kubectl logs deployment/result -n voting-app
+**Test Redis Connectivity**
+kubectl exec deployment/redis -n voting-app -- redis-cli ping
+Expected output:
+PONG
+**Test PostgreSQL Connectivity** kubectl exec deployment/db -n voting-app -- pg_isready -U postgres -d postgres
+**Inspect Database Tables** kubectl exec deployment/db -n voting-app -- psql -U postgres -d postgres -c "\dt"
+**Inspect Voting Records** kubectl exec deployment/db -n voting-app -- psql -U postgres -d postgres -c "SELECT * FROM votes;"
+
+## Persistence Testing
+PostgreSQL data is stored using a PersistentVolumeClaim.
+To test persistence:
+1. Submit some votes through the Vote interface.
+2. Inspect the records in PostgreSQL.
+3. Delete the PostgreSQL Pod:   kubectl delete pod -l app=db -n voting-app
+4. Wait for Kubernetes to create a replacement Pod:  kubectl get pods -n voting-app -w
+5. Query the database again: kubectl exec deployment/db -n voting-app -- psql -U postgres -d postgres -c "SELECT * FROM votes;"
+The previously stored records should still exist.
+
+## Kubernetes Cleanup
+To remove the application resources:
+kubectl delete namespace voting-app
