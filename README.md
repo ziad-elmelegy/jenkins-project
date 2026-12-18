@@ -63,7 +63,6 @@ Redis and PostgreSQL use their official Docker images. No custom Dockerfiles are
 - The Compose configuration is located at: docker-compose/docker-compose.yml
 
 ### Services
-|----------------------------------------------------------|
 | Service |       Image        |          Purpose          |
 |---------|--------------------|---------------------------|
 |  vote   |  voting-vote:1.0   |  Voting web application   |
@@ -71,7 +70,7 @@ Redis and PostgreSQL use their official Docker images. No custom Dockerfiles are
 |  worker | voting-worker:1.0  | Background vote processor |
 |  redis  |   redis:7-alpine   |    Temporary vote queue   |
 |   db    | postgres:16-alpine | Persistent vote database  |
-|----------------------------------------------------------|
+
 The three application images are built from the Dockerfiles in the `docker/` directory.
 
 ### Network Architecture
@@ -131,3 +130,16 @@ This separates the application entry points from the internal processing and dat
 kubectl port-forward -n helm svc/helm-kube-prometheus-stack-prometheus 9090:9090
 Open: http://localhost:9090
 
+## 6. Grafana Monitoring Dashboards
+Grafana uses Prometheus as its primary data source to visualize collected metrics.
+
+### Accessing Grafana
+- kubectl port-forward -n helm svc/helm-grafana 3000:80
+- Grafana URL:http://localhost:3000
+
+### Custom Dashboard
+The dashboard includes: Total Pods. | Running Pods. | Pod CPU Usage. | Pod Memory Usage. | Pod Restarts. | Desired Deployment Replicas. | Available Deployment Replicas. | Pods Distribution by Phase.
+
+### Dashboard Export
+The custom dashboard was exported as JSON and stored in the project repository: grafana/voting-app-dashboard.json
+![alt text](image.png)

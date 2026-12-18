@@ -1,5 +1,13 @@
+grafana:
+  enabled: true
 
-
+  persistence:
+    enabled: true
+    type: pvc
+    storageClass: standard
+    accessModes:
+    - ReadWriteOnce
+    size: 2Gi
 
 prometheus:
   prometheusSpec:
@@ -17,9 +25,6 @@ prometheus:
 prometheus-node-exporter:
   hostRootFsMount:
     enabled: false
-
-grafana:
-  enabled: false
 
 kubeDns:
   enabled: false
