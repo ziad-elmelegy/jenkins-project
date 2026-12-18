@@ -16,7 +16,8 @@ spec:
         app: result
     spec:
       containers:
-      - image: voting-result:1.1
+      - image: voting-result:1.0
+        imagePullPolicy: IfNotPresent
         name: result
         ports:
         - containerPort: 4000

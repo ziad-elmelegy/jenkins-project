@@ -17,6 +17,7 @@ spec:
     spec:
       containers:
       - image: voting-worker:1.0
+        imagePullPolicy: IfNotPresent
         name: worker
 
         envFrom:

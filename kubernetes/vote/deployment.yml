@@ -21,7 +21,8 @@ spec:
         
     spec:
       containers:
-      - image: voting-vote:1.1
+      - image: voting-vote:1.0
+        imagePullPolicy: IfNotPresent
         name: vote
 
         ports:
