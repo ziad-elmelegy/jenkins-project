@@ -45,7 +45,7 @@ pipeline {
           git diff --check
 
           echo "Validating Kubernetes manifests..."
-          kubectl apply --dry-run=client -R -f kubernetest/
+          kubectl apply --dry-run=client -R -f kubernetes/
 
           echo "Validation completed."
         '''
