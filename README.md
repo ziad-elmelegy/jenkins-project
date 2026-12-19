@@ -1,145 +1,73 @@
-# Example Voting App – DevOps Project
-A multi-service voting application that will be used to demonstrate a DevOps project including containerization, orchestration, and monitoring.
-
+# Jenkins CI/CD Pipeline for Example Voting App
 ## Project Overview
-This repository contains the application source code for the Example Voting App.
-The application allows users to vote between two options and displays the voting results in real time.
-The project is based on the official Docker Sample:
-[Docker Example Voting App](https://github.com/dockersamples/example-voting-app)
+The project uses the Example Voting App, a microservices-based application, to demonstrate automated application building, containerization, image publishing, and deployment to a Kubernetes cluster.
 
-## Application Architecture
-The application consists of five main components:
-|  Component |   Technology   |                 Responsibility                  |
-|------------|----------------|-------------------------------------------------|
-|    Vote    | Python / Flask |          Provides the voting interface          |
-|   Redis    |     Redis      |        Temporarily stores incoming votes        |
-|   Worker   |      .NET      | Processes votes and stores them in the database |
-| PostgreSQL |   PostgreSQL   |                Stores voting data               |
-|   Result   |     Node.js    |           Displays the voting results           |
+The main goal is to automate the software delivery process and reduce manual deployment tasks.
 
-## Project Roadmap
-The project will be developed incrementally through the following stages:
-- [x] Stage 1: Add the original application source code.
-- [x] Stage 2: Containerize application services using Docker.
-- [x] Stage 3: Deploy the application using Docker Compose.
-- [x] Stage 4: Deploy the application on Kubernetes (Minikube).
-- [x] Stage 5: Implement monitoring using Prometheus.
-- [ ] Stage 6: Build monitoring dashboards using Grafana.
+## Architecture
+The application consists of the following services:
 
-## Project Goals
-The main goal is to gain practical experience with DevOps tools and workflows by taking an existing multi-service application and progressively implementing:
-- Containerization and image optimization.
-- Multi-container application deployment.
-- Kubernetes workloads and networking.
-- Monitoring and observability.
+|   Service  |    Technology     |          Purpose         |
+|------------|-------------------|--------------------------|
+|    Vote    |   Python / Flask  |   Collects user votes    |
+|    Redis   |       Redis       |   Stores incoming votes  |
+|   Worker   |     C# / .NET     |     Processes votes      |
+| PostgreSQL |    PostgreSQL     | Stores processed results |
+|   Result   | Node.js / Express |  Displays voting results |
 
-# Implementation Stages
-## Stage 1: Initial Application Source
-**Status: Completed**
-- The original application source code was added to the repository.
-- No custom Dockerfiles or deployment configurations were included at this stage.
+## Technologies Used
+- **Jenkins:** CI/CD automation.
+- **Git & GitHub:** Source code management.
+- **Docker:** Application containerization.
+- **Docker Hub:** Container image registry.
+- **Kubernetes:** Container orchestration.
+- **Minikube:** Local Kubernetes cluster.
+- **Linux & Bash:** Pipeline execution and automation.
 
-## Stage 2: Dockerization
-**Status: Completed**
-Each application service was containerized using a dedicated Dockerfile.
+## CI/CD Pipeline
+The Jenkins pipeline automates the application delivery process through the following stages:
 
-### Dockerfiles
-| Service|        Dockerfile        |             Base Image            |
-|--------|--------------------------|-----------------------------------|
-|  Vote  |  docker/vote/Dockerfile  |          python:3.12-slim         |
-| Result | docker/result/Dockerfile |       node:22-bookworm-slim       |
-| Worker | docker/worker/Dockerfile | .NET SDK 7.0 and .NET Runtime 7.0 |
+### 1. Checkout
+- Clones the source code from GitHub.
+- Retrieves the latest commit.
+- Generates a Docker image tag based on the Git commit hash.
 
-Redis and PostgreSQL use their official Docker images. No custom Dockerfiles are required for these services.
+### 2. Validate
+- Checks the required project files.
+- Validates the repository changes using git diff --check.
+- Validates Kubernetes manifests using kubectl apply --dry-run=client.
 
-### Build Docker Images
-- **Build Vote Image**: docker build -f docker/vote/Dockerfile -t voting-vote:1.0 .
-- **Build Result Image**: docker build -f docker/result/Dockerfile -t voting-result:1.0 .
-- **Build Worker Image**: docker build -f docker/worker/Dockerfile -t voting-worker:1.0 .
+### 3. Build Images
+Builds Docker images for the three application services:
+- Vote
+- Result
+- Worker
 
-## Stage 3: Docker Compose Deployment
-**Status: Completed**
-- The application was deployed as a multi-container environment using Docker Compose.
-- The Compose configuration is located at: docker-compose/docker-compose.yml
+Each image is built using its corresponding Dockerfile.
 
-### Services
-| Service |       Image        |          Purpose          |
-|---------|--------------------|---------------------------|
-|  vote   |  voting-vote:1.0   |  Voting web application   |
-|  result | voting-result:1.0  |  Results web application  |
-|  worker | voting-worker:1.0  | Background vote processor |
-|  redis  |   redis:7-alpine   |    Temporary vote queue   |
-|   db    | postgres:16-alpine | Persistent vote database  |
+### 4. Push Images
+- Authenticates with Docker Hub using Jenkins Credentials.
+- Tags images using the Git commit hash.
+- Pushes the application images to Docker Hub.
+- Logs out after completing the push operation.
 
-The three application images are built from the Dockerfiles in the `docker/` directory.
+Docker Hub repositories:
+- ziadelmelegy/voting-vote
+- ziadelmelegy/voting-result
+- ziadelmelegy/voting-worker
 
-### Network Architecture
-- **Public Network**
-- **Private Network**
+### 5. Deploy to Kubernetes
+- Updates the application deployments in the Kubernetes cluster.
+- Deploys the newly built images.
+- Uses the voting-app namespace.
+- Updates the Vote, Result, and Worker deployments.
 
-Vote and Result are connected to both networks. Worker, Redis, and PostgreSQL are connected only to the private network.
-This separates the application entry points from the internal processing and database services.
+### 6. Verify Deployment
+- Checks Kubernetes rollout status.
+- Verifies that application deployments are ready.
+- Checks the running Pods and Kubernetes Services.
 
-### Run the Application
-- **Build and Start All Services**: docker compose -f docker-compose/docker-compose.yml up -d --build
-- **Check Running Services**: docker compose -f docker-compose/docker-compose.yml ps
+## Improvements
+- Configure GitHub Webhooks for event-driven pipeline execution.
 
-### Access the Applications
-- Vote: http://localhost:8080
-- Result: http://localhost:8081
-
-## Stage 3: Deploy the application on Kubernetes (Minikube)
-**Status: Completed**
-- Kubernetes manages the application containers through Deployments, Services, ConfigMaps, Secrets, and PersistentVolumeClaims.
-- The Secret manifest is intentionally uploaded to Github.
-
-## Deployment Instructions
-- **Load Application Images**: Load the locally built application images into Minikube:
-  - minikube image load voting-vote:1.0
-  - minikube image load voting-worker:1.0
-  - minikube image load voting-result:1.0
-- **Create Namespace**: kubectl apply -f kubernetes/namespace.yml
-- **Apply ConfigMap**: kubectl apply -f kubernetes/configmap.yml
-- **Apply secret**: kubectl apply -f kubernetes/secret.yml
-- **Deploy Redis**: kubectl apply -f kubernetes/redis/
-- **Deploy PostgreSQL**:
-  - kubectl apply -f kubernetes/db/pvc.yml
-  - kubectl apply -f kubernetes/db/deployment.yml
-  - kubectl apply -f kubernetes/db/service.yml
-- **Deploy Vote Service**: kubectl apply -f kubernetes/vote/
-- **Deploy Worker**: kubectl apply -f kubernetes/worker/
-- **Deploy Result Service**: kubectl apply -f kubernetes/result/
-
-## Accessing the Application
-- minikube service vote -n voting-app --url
-- minikube service result -n voting-app --url
-- The Vote interface is exposed through NodePort `30080`, and the Result interface through NodePort `30081`.
-
-## Kubernetes Cleanup
-**To remove the application resources:** kubectl delete namespace voting-app
-
-## 5. Helm & Prometheus Monitoring
-### Helm Installation & Configuration
-- **Added the Prometheus Community Helm repository:**
-  - helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-  - helm repo update
-- **Created a custom Helm values file:** Monitoring/values.yml
-- **Installed the monitoring stack:** helm install helm prometheus-community/kube-prometheus-stack -n Monitoring --create-namespace -f Monitoring/values.yml
-
-### Access Prometheus UI
-kubectl port-forward -n helm svc/helm-kube-prometheus-stack-prometheus 9090:9090
-Open: http://localhost:9090
-
-## 6. Grafana Monitoring Dashboards
-Grafana uses Prometheus as its primary data source to visualize collected metrics.
-
-### Accessing Grafana
-- kubectl port-forward -n helm svc/helm-grafana 3000:80
-- Grafana URL:http://localhost:3000
-
-### Custom Dashboard
-The dashboard includes: Total Pods. | Running Pods. | Pod CPU Usage. | Pod Memory Usage. | Pod Restarts. | Desired Deployment Replicas. | Available Deployment Replicas. | Pods Distribution by Phase.
-
-### Dashboard Export
-The custom dashboard was exported as JSON and stored in the project repository: grafana/voting-app-dashboard.json
-![alt text](image.png)
+**Repository:** [jenkins-project](https://github.com/ziad-elmelegy/jenkins-project)
