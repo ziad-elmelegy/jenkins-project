@@ -83,7 +83,7 @@ pipeline {
           sh '''
             set -eu
 
-            if [ "$DOCKERHUB_USER" != "$DOCKER_USERNAME" ]; then
+            if [ "$DOCKERHUB_USER" != "$DOCKERHUB_USERNAME" ]; then
               echo "Docker Hub username does not match Jenkins configuration."
               exit 1
             fi
