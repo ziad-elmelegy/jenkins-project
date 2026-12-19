@@ -65,7 +65,7 @@ pipeline {
           for image in "$DOCKERHUB_USERNAME/voting-vote:$IMAGE_TAG" "$DOCKERHUB_USERNAME/voting-result:$IMAGE_TAG" "$DOCKERHUB_USERNAME/voting-worker:$IMAGE_TAG"
           do
             echo "Inspecting: $image"
-            docker image inspect "$iamge" --format '{{.Id}}'
+            docker image inspect "$image" --format '{{.Id}}'
           done
         '''
       }
