@@ -62,7 +62,7 @@ pipeline {
           docker build -f docker/worker/Dockerfile -t "$DOCKERHUB_USERNAME/voting-worker:$IMAGE_TAG" .
 
           echo "Checking Docker images..."
-          for image in "$DOCKERHUB_USERNAME/voting-vote:$IMAGE_TAG docker image inspect "$DOCKERHUB_USERNAME/voting-result:$IMAGE_TAG "$DOCKERHUB_USERNAME/voting-worker:$IMAGE_TAG >/dev/null
+          for image in "$DOCKERHUB_USERNAME/voting-vote:$IMAGE_TAG" "$DOCKERHUB_USERNAME/voting-result:$IMAGE_TAG" "$DOCKERHUB_USERNAME/voting-worker:$IMAGE_TAG"
           do
             echo "Inspecting: $image"
             docker image inspect "$iamge" --format '{{.Id}}'
