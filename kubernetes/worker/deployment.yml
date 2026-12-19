@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: worker
+  name: worker-deploy
   namespace: voting-app
   labels:
     app: worker
@@ -18,7 +18,7 @@ spec:
       containers:
       - image: voting-worker:1.0
         imagePullPolicy: IfNotPresent
-        name: worker
+        name: worker-con
 
         envFrom:
         - configMapRef:

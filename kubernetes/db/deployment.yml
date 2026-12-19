@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 
 metadata:
-  name: db
+  name: db-deploy
   namespace: voting-app
   labels:
     app: db
@@ -23,7 +23,7 @@ spec:
       containers: 
       - image: postgres:16-alpine
         imagePullPolicy: IfNotPresent
-        name: postgres
+        name: postgres-con
 
         env:
         - name: POSTGRES_USER

@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 
 metadata:
-  name: vote
+  name: vote-deploy
   namespace: voting-app
   labels:
     app: vote
@@ -23,7 +23,7 @@ spec:
       containers:
       - image: voting-vote:1.0
         imagePullPolicy: IfNotPresent
-        name: vote
+        name: vote-con
 
         ports:
         - containerPort: 80

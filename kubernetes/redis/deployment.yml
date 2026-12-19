@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: redis
+  name: redis-deploy
   namespace: voting-app
   labels:
     app: redis
@@ -16,7 +16,7 @@ spec:
         app: redis
     spec:
       containers:
-      - name: redis
+      - name: redis-con
         image: redis:7-alpine
         imagePullPolicy: IfNotPresent
 

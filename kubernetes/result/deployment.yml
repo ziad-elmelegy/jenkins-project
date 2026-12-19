@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: result
+  name: result-deploy
   namespace: voting-app
   labels:
     app: result
@@ -18,7 +18,7 @@ spec:
       containers:
       - image: voting-result:1.0
         imagePullPolicy: IfNotPresent
-        name: result
+        name: result-con
         ports:
         - containerPort: 4000
           name: http
